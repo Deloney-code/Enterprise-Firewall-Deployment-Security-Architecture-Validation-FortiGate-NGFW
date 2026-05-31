@@ -1,0 +1,61 @@
+# FortiGate SSL VPN Configuration
+# FortiOS 7.6.6 | Lab: Enterprise Firewall Security Lab
+# Author: Sime Delonney Njeba
+
+# NOTE: SSL VPN configuration is complete but the
+# SSL VPN daemon (sslvpnd) does NOT start on evaluation
+# licence. This is a vendor-imposed restriction.
+# All commands below are correct and would function
+# on a fully licenced FortiGate.
+
+# Create VPN user
+config user local
+    edit 'vpnuser1'
+        set type password
+        set passwd 'SecurePass2024!'
+    next
+end
+
+# Create user group
+config user group
+    edit 'sslvpn-group'
+        set member 'vpnuser1'
+    next
+end
+
+# Configure SSL VPN settings
+config vpn ssl settings
+    set servercert 'Fortinet_Factory'
+    set port 443
+    set status enable
+    set source-interface 'WAN'
+    set source-address 'all'
+    set default-portal 'web-access'
+end
+
+# Authentication rule
+config vpn ssl settings
+    config authentication-rule
+        edit 1
+            set source-interface 'WAN'
+            set source-address 'all'
+            set groups 'sslvpn-group'
+            set portal 'web-access'
+        next
+    end
+end
+
+# Diagnosis commands used to confirm daemon failure
+diagnose sys top
+# sslvpnd NOT in process list — licence restriction
+
+diagnose sys tcpsock
+# Port 443 NOT listed as listening
+
+diagnose test application sslvpn 1
+# Command fail Return code -61 — licence restriction
+
+# In production with valid licence connection command:
+# sudo openconnect --protocol=fortinet 192.168.116.152:443
+# Username: vpnuser1
+# Password: SecurePass2024!

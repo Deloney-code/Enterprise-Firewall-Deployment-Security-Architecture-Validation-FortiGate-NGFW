@@ -1,0 +1,18 @@
+# FortiGate Security Zones Configuration
+# FortiOS 7.6.6 | Lab: Enterprise Firewall Security Lab
+# Author: Sime Delonney Njeba
+
+config system zone
+    edit 'WAN'
+        set interface port1
+    next
+    edit 'LAN'
+        set interface port2
+    next
+end
+
+# IMPORTANT NOTE:
+# After assigning interfaces to zones, all firewall
+# policies must use zone names (WAN/LAN) not interface
+# names (port1/port2). Using interface names returns:
+# node_check_object fail! Return code -651

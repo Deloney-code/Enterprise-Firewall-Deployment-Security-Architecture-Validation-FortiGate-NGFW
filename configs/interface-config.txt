@@ -1,0 +1,21 @@
+# FortiGate Interface Configuration
+# FortiOS 7.6.6 | Lab: Enterprise Firewall Security Lab
+# Author: Sime Delonney Njeba
+
+config system interface
+    edit port1
+        set mode dhcp
+        set allowaccess ping https ssh http
+    next
+    edit port2
+        set mode static
+        set ip 10.10.10.1 255.255.255.0
+        set allowaccess ping https ssh http
+    next
+end
+
+# Verification command
+diagnose ip address list
+# Expected output:
+# IP=192.168.116.152 devname=port1
+# IP=10.10.10.1      devname=port2

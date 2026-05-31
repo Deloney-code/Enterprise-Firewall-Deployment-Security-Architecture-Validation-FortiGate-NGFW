@@ -1,0 +1,46 @@
+# FortiGate Firewall Hardening Configuration
+# FortiOS 7.6.6 | Lab: Enterprise Firewall Security Lab
+# Author: Sime Delonney Njeba
+
+# 1. Change admin HTTPS port to reduce attack surface
+config system global
+    set admin-sport 8443
+    set admin-https-redirect enable
+end
+
+# 2. Restrict admin access to trusted subnets only
+# Prevents admin login from unauthorized networks
+config system admin
+    edit 'admin'
+        set trusthost1 192.168.116.0 255.255.255.0
+        set trusthost2 10.10.10.0 255.255.255.0
+    next
+end
+
+# 3. Remote syslog — forward logs to SIEM collector
+# Sends FortiGate logs to Kali on port 514
+# Ensures logs cannot be deleted from local device
+config log syslogd setting
+    set status enable
+    set server '192.168.116.148'
+    set port 514
+end
+
+# 4. Tighten session timers
+# Reduces resource exhaustion attack surface
+config system global
+    set tcp-halfclose-timer 10
+    set tcp-halfopen-timer 5
+    set udp-idle-timer 30
+end
+
+# Verification commands
+show system admin admin | grep trusthost
+# Expected:
+# set trusthost1 192.168.116.0 255.255.255.0
+# set trusthost2 10.10.10.0 255.255.255.0
+
+show log syslogd setting
+# Expected:
+# set status enable
+# set server 192.168.116.148

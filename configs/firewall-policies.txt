@@ -1,0 +1,49 @@
+# FortiGate Firewall Policies
+# FortiOS 7.6.6 | Lab: Enterprise Firewall Security Lab
+# Author: Sime Delonney Njeba
+
+# Policy 1 — LAN to Internet with NAT
+config firewall policy
+    edit 1
+        set name 'LAN to Internet'
+        set srcintf 'LAN'
+        set dstintf 'WAN'
+        set srcaddr 'all'
+        set dstaddr 'all'
+        set action accept
+        set schedule 'always'
+        set service 'ALL'
+        set nat enable
+    next
+end
+
+# Policy 2 — GeoBlocking: Deny all WAN to LAN
+config firewall policy
+    edit 2
+        set name 'GeoBlocking'
+        set srcintf 'WAN'
+        set dstintf 'LAN'
+        set srcaddr 'all'
+        set dstaddr 'all'
+        set action deny
+        set schedule 'always'
+        set service 'ALL'
+    next
+end
+
+# Policy 3 — SSL VPN to LAN
+config firewall policy
+    edit 3
+        set name 'SSL VPN to LAN'
+        set srcintf 'ssl.root'
+        set dstintf 'LAN'
+        set action accept
+        set srcaddr 'all'
+        set dstaddr 'all'
+        set schedule 'always'
+        set service 'ALL'
+    next
+end
+
+# Verification
+show firewall policy

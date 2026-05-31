@@ -1,0 +1,42 @@
+# FortiGate IPS Sensor Configuration
+# FortiOS 7.6.6 | Lab: Enterprise Firewall Security Lab
+# Author: Sime Delonney Njeba
+
+# Create IPS sensor
+config ips sensor
+    edit 'corporate_sensor'
+        set comment 'Corporate IPS policies'
+        config entries
+            edit 1
+                set action block
+                set log enable
+                set status enable
+            next
+        end
+    next
+end
+
+# Apply to firewall policy — FortiOS 7.6 syntax
+# IMPORTANT: utm-status enable MUST come before
+# ips-sensor and ssl-ssh-profile commands
+# Using old syntax returns: command parse error
+# before 'ips-sensor' Return code -61
+
+config firewall policy
+    edit 1
+        set utm-status enable
+        set ssl-ssh-profile 'certificate-inspection'
+        set ips-sensor 'corporate_sensor'
+    next
+end
+
+# Verification
+show firewall policy 1
+# Expected output confirms:
+# set utm-status enable
+# set ssl-ssh-profile certificate-inspection
+# set ips-sensor corporate_sensor
+
+# View IPS logs
+execute log filter category 4
+execute log display
