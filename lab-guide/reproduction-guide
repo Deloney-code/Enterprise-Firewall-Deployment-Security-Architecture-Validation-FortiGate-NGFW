@@ -1,0 +1,780 @@
+# Lab Reproduction Guide
+## Enterprise Firewall Deployment — FortiGate VM v7.6.6
+
+---
+
+## Who This Guide Is For
+
+This guide is for anyone who wants to reproduce
+this FortiGate enterprise firewall lab from scratch.
+
+It is written by someone who completed the lab —
+including every mistake, every hurdle, and every
+fix. Every issue documented in this guide is
+something that actually happened, not something
+copied from a manual.
+
+If you follow this guide in order, you will avoid
+the hours of troubleshooting that went into
+producing it.
+
+**Estimated time:** 4-6 hours for full completion
+
+---
+
+## Prerequisites
+
+### Hardware
+```
+RAM:    8GB minimum on host machine
+        (2GB FortiGate + 2GB Kali + 2GB Ubuntu
+        + host OS overhead)
+CPU:    4 cores recommended
+Disk:   40GB free space minimum
+```
+
+### Software — Install These First
+```
+VMware Workstation 16+    https://vmware.com
+  OR
+VirtualBox 7+             https://virtualbox.org
+
+Kali Linux VM             https://kali.org/get-kali
+Ubuntu Server 22.04 VM    https://ubuntu.com/download/server
+```
+
+### Accounts — Create These Before Starting
+```
+FortiCare account (free)
+  → support.fortinet.com
+  → Register with any email address
+  → Required to download FortiGate VM
+  → Required to activate evaluation licence
+```
+
+---
+
+## Part 1 — Download FortiGate VM
+
+### Step 1.1 — Log Into FortiCare
+
+Go to support.fortinet.com and log in with
+your FortiCare account.
+
+### Step 1.2 — Navigate to Downloads
+
+```
+Support portal → Download → VM Images → FortiGate
+```
+
+### Step 1.3 — Select the Correct Platform
+
+**⚠️ CRITICAL — Read this before downloading:**
+
+The download page has a platform selector.
+You must select **VMware ESXi** — not AliCloud,
+not KVM, not Hyper-V.
+
+```
+CORRECT:   FortiGate VM for VMware ESXi
+           FGT_VM64-v7.6.6.M-build3652-FORTINET.out.ovf.zip
+
+WRONG:     FGT_VM64_ALI-v7.6.6.M-build3652-FORTINET.out
+           (AliCloud image — cannot be imported into VMware)
+```
+
+If you download the AliCloud version by mistake
+you will not be able to import it into VMware.
+Go back and re-download with the correct platform
+selected.
+
+### Step 1.4 — Extract the ZIP
+
+```
+Extract FGT_VM64-v7.6.6.M-build3652-FORTINET.out.ovf.zip
+to a folder on your desktop.
+
+You will see:
+FortiGate-VM64.ovf
+FortiGate-VM64.mf
+FortiGate-VM64-disk1.vmdk
+```
+
+---
+
+## Part 2 — VMware Network Setup
+
+**Do this BEFORE importing FortiGate.**
+
+This step prevents the IP conflict described in
+Hurdle 3. If you skip this and configure VMware
+networks after importing FortiGate, you will spend
+significant time diagnosing a connectivity issue
+that could have been avoided.
+
+### Step 2.1 — Open Virtual Network Editor
+
+```
+VMware Workstation → Edit → Virtual Network Editor
+Run as Administrator (required to make changes)
+```
+
+### Step 2.2 — Change VMnet1 Subnet
+
+```
+Select VMnet1 (Host-only)
+Change subnet IP from: 192.168.199.0
+                   to: 10.10.10.0
+Subnet mask: 255.255.255.0
+
+Uncheck: Connect a host virtual adapter to this network
+Uncheck: Use local DHCP service to distribute IP addresses
+
+Click Apply → OK
+```
+
+**Why this matters:**
+
+VMware automatically assigns its own host adapter
+an IP on VMnet1. By default this is 192.168.199.1.
+If you assign FortiGate port2 the same IP range,
+the host machine intercepts all traffic before it
+reaches FortiGate. Changing the subnet to 10.10.10.0
+and disabling the host adapter eliminates this conflict.
+
+### Step 2.3 — Verify VMnet8 Settings
+
+```
+Select VMnet8 (NAT)
+Confirm: NAT mode is selected
+Confirm: DHCP is enabled
+No changes needed — leave as default
+```
+
+---
+
+## Part 3 — Import FortiGate VM
+
+### Step 3.1 — Import the OVF File
+
+```
+VMware Workstation → File → Open
+Navigate to extracted folder
+Select: FortiGate-VM64.ovf
+Click Open
+Name the VM: FortiGate-Lab
+Choose storage location
+Click Import
+```
+
+### Step 3.2 — Configure VM Hardware
+
+```
+Before starting the VM:
+Right-click FortiGate-Lab → Settings
+
+Memory: Set to 2GB (2048MB)
+Processors: 2
+
+Network Adapters:
+  Adapter 1 (port1): Change to VMnet8 (NAT)
+  Adapter 2 (port2): Change to VMnet1 (Host-only)
+  Adapters 3-10: Leave as is (not used)
+```
+
+### Step 3.3 — Handle TPM Requirement
+
+Some VMware versions show a TPM encryption
+error when importing FortiGate. If this appears:
+
+```
+VM Settings → Options → Access Control
+Click Encrypt (if not already done)
+Set an encryption password
+Click OK
+```
+
+### Step 3.4 — First Boot and Login
+
+```
+Power on the FortiGate VM
+Wait for boot to complete (2-3 minutes)
+
+Login credentials:
+Username: admin
+Password: (blank — press Enter)
+
+You will be prompted to set a new password
+immediately. Set a strong password and save it.
+```
+
+---
+
+## Part 4 — Activate Evaluation Licence
+
+**Without a licence FortiGate runs with major
+restrictions. You must activate it before
+proceeding.**
+
+### Step 4.1 — Access the GUI
+
+Open a browser on your host machine or Kali:
+```
+https://192.168.116.152
+```
+
+Accept the SSL certificate warning.
+
+**If you cannot reach the GUI:**
+- Verify FortiGate port1 received a DHCP IP from VMnet8
+- Run on FortiGate CLI: `get system interface physical`
+- Confirm port1 shows an IP in the 192.168.116.x range
+
+### Step 4.2 — Activate Licence
+
+```
+GUI → Dashboard → Licence Information
+Click: Activate/Refresh
+Log in with your FortiCare credentials
+FortiGate will reboot automatically
+Wait 2-3 minutes after reboot
+```
+
+### Step 4.3 — Evaluation Licence Limitations
+
+Know these before you start — they affect what
+you can and cannot test:
+
+```
+Maximum firewall policies:    3
+Maximum interfaces:           3
+Maximum routes:               3
+Encryption:                   Low only
+SSL VPN tunnel mode:          BLOCKED (daemon does not start)
+FortiCare support:            Not included
+```
+
+Everything in this lab is achievable within
+these limits except SSL VPN tunnel connection
+testing. See Part 7 for full SSL VPN details.
+
+---
+
+## Part 5 — Interface and Zone Configuration
+
+### Step 5.1 — Configure Interfaces via CLI
+
+SSH into FortiGate from Kali or Windows:
+```bash
+ssh admin@192.168.116.152
+```
+
+Configure port2 (LAN interface):
+```bash
+config system interface
+    edit port2
+        set mode static
+        set ip 10.10.10.1 255.255.255.0
+        set allowaccess ping https ssh http
+    next
+end
+```
+
+Verify both interfaces:
+```bash
+diagnose ip address list
+# Expected:
+# IP=192.168.116.152 devname=port1
+# IP=10.10.10.1      devname=port2
+```
+
+### Step 5.2 — Configure Ubuntu Server
+
+On your Ubuntu VM:
+```bash
+# Check received IP from VMnet1 DHCP
+ip a
+# Should show 10.10.10.x
+
+# Set default gateway to FortiGate
+sudo ip route add default via 10.10.10.1
+
+# Verify connectivity to FortiGate
+ping 10.10.10.1
+# Should get responses
+```
+
+### Step 5.3 — Create Security Zones
+
+```bash
+config system zone
+    edit 'WAN'
+        set interface port1
+    next
+    edit 'LAN'
+        set interface port2
+    next
+end
+```
+
+**⚠️ IMPORTANT — Zone name requirement:**
+
+After creating zones and assigning interfaces,
+ALL firewall policies must use zone names
+(WAN / LAN) not interface names (port1 / port2).
+
+Using interface names after zone assignment returns:
+```
+node_check_object fail! for name port1
+Command fail Return code -651
+```
+
+Always use WAN and LAN in policy commands.
+
+### Step 5.4 — Create Firewall Policies
+
+```bash
+# Policy 1 — Allow LAN to Internet with NAT
+config firewall policy
+    edit 1
+        set name 'LAN to Internet'
+        set srcintf 'LAN'
+        set dstintf 'WAN'
+        set srcaddr 'all'
+        set dstaddr 'all'
+        set action accept
+        set schedule 'always'
+        set service 'ALL'
+        set nat enable
+    next
+end
+
+# Policy 2 — GeoBlocking: Deny all inbound WAN traffic
+config firewall policy
+    edit 2
+        set name 'GeoBlocking'
+        set srcintf 'WAN'
+        set dstintf 'LAN'
+        set srcaddr 'all'
+        set dstaddr 'all'
+        set action deny
+        set schedule 'always'
+        set service 'ALL'
+    next
+end
+
+# Policy 3 — SSL VPN to LAN access
+config firewall policy
+    edit 3
+        set name 'SSL VPN to LAN'
+        set srcintf 'ssl.root'
+        set dstintf 'LAN'
+        set action accept
+        set srcaddr 'all'
+        set dstaddr 'all'
+        set schedule 'always'
+        set service 'ALL'
+    next
+end
+```
+
+**Note on service field:**
+FortiOS requires an explicit service definition
+in every policy. Omitting it returns:
+```
+Must set service name.
+Command fail Return code 1
+```
+
+Always include `set service 'ALL'` or a specific
+service name.
+
+Verify policies:
+```bash
+show firewall policy
+```
+
+---
+
+## Part 6 — IPS and Deep Packet Inspection
+
+### Step 6.1 — Create IPS Sensor
+
+```bash
+config ips sensor
+    edit 'corporate_sensor'
+        set comment 'Corporate IPS policies'
+        config entries
+            edit 1
+                set action block
+                set log enable
+                set status enable
+            next
+        end
+    next
+end
+```
+
+### Step 6.2 — Apply IPS to Firewall Policy
+
+**⚠️ CRITICAL — FortiOS 7.6 syntax change:**
+
+FortiOS 7.6 requires `utm-status enable` BEFORE
+applying IPS sensor and SSL profile. This syntax
+changed from FortiOS 6.x. Using old syntax returns:
+
+```
+command parse error before 'ips-sensor'
+Return code -61
+```
+
+Correct FortiOS 7.6 syntax:
+```bash
+config firewall policy
+    edit 1
+        set utm-status enable
+        set ssl-ssh-profile 'certificate-inspection'
+        set ips-sensor 'corporate_sensor'
+    next
+end
+```
+
+Verify:
+```bash
+show firewall policy 1
+# Must show all three lines:
+# set utm-status enable
+# set ssl-ssh-profile certificate-inspection
+# set ips-sensor corporate_sensor
+```
+
+### Step 6.3 — THE CRITICAL VERIFICATION STEP
+
+**This step is not in most lab guides. It is the
+most important step in the entire lab.**
+
+Before testing IPS, verify that Ubuntu's traffic
+is actually traversing FortiGate. A firewall that
+does not see traffic cannot inspect or block anything.
+
+Open two terminals:
+
+**Terminal 1 — FortiGate packet sniffer:**
+```bash
+diagnose sniffer packet port2 'host 10.10.10.128' 4
+```
+
+**Terminal 2 — Generate traffic from Ubuntu:**
+```bash
+curl http://example.com
+```
+
+**Expected result if traffic IS going through FortiGate:**
+```
+FortiGate sniffer shows packets:
+10.10.10.128 -> x.x.x.x: tcp 80 SYN
+x.x.x.x -> 10.10.10.128: tcp 80 SYN-ACK
+```
+
+**If you see ZERO packets in the sniffer:**
+
+Traffic is bypassing FortiGate entirely. Ubuntu
+is reaching the internet through VMware's virtual
+switch NAT engine, not through the firewall.
+
+This happened in this lab. The firewall was
+correctly configured and running but protecting
+nothing because of VMware's internal routing.
+
+**Fix:**
+```
+VMware Virtual Network Editor
+→ VMnet1
+→ Uncheck: Connect a host virtual adapter
+→ Uncheck: Use local DHCP service
+→ Apply
+
+On Ubuntu: verify gateway is still 10.10.10.1
+ping 10.10.10.1 — should succeed
+Run sniffer test again
+```
+
+Full solution for complete bypass prevention:
+Create a dedicated VMnet2 with no host adapter
+and no DHCP, assign only FortiGate port2 and
+Ubuntu to VMnet2. This forces 100% of Ubuntu's
+traffic through the firewall with no alternative
+routing path.
+
+### Step 6.4 — View IPS Logs
+
+```bash
+execute log filter category 4
+execute log display
+```
+
+Look for entries like:
+```
+type=utm subtype=ips eventtype=botnet
+msg='Botnet C&C Communication'
+severity=high action=detected
+```
+
+---
+
+## Part 7 — SSL VPN Configuration
+
+**Note:** All configuration below is correct and
+will work on a fully licenced FortiGate. The
+evaluation licence prevents the SSL VPN daemon
+from starting. Complete the configuration — it
+demonstrates knowledge of the feature even if
+the final connection test cannot be performed.
+
+### Step 7.1 — Configure SSL VPN
+
+```bash
+# Create VPN user
+config user local
+    edit 'vpnuser1'
+        set type password
+        set passwd 'SecurePass2024!'
+    next
+end
+
+# Create user group
+config user group
+    edit 'sslvpn-group'
+        set member 'vpnuser1'
+    next
+end
+
+# Configure SSL VPN settings
+# Note: Use port 443 for SSL VPN
+# GUI must be moved to different port first
+config vpn ssl settings
+    set servercert 'Fortinet_Factory'
+    set port 443
+    set status enable
+    set source-interface 'WAN'
+    set source-address 'all'
+    set default-portal 'web-access'
+end
+
+# Authentication rule
+config vpn ssl settings
+    config authentication-rule
+        edit 1
+            set source-interface 'WAN'
+            set source-address 'all'
+            set groups 'sslvpn-group'
+            set portal 'web-access'
+        next
+    end
+end
+```
+
+### Step 7.2 — Port Conflict Resolution
+
+GUI and SSL VPN cannot share port 443.
+Move GUI to port 8443 first:
+
+```bash
+config system global
+    set admin-sport 8443
+    set admin-https-redirect enable
+end
+```
+
+GUI is now at: `https://192.168.116.152:8443`
+
+### Step 7.3 — Verify Daemon Status
+
+```bash
+diagnose sys top
+# Look for sslvpnd in process list
+# On evaluation licence: NOT present
+
+diagnose sys tcpsock
+# Look for port 443 listening
+# On evaluation licence: NOT listed
+```
+
+### Step 7.4 — Production Connection Command
+
+On a fully licenced FortiGate the client
+connection command from Kali would be:
+
+```bash
+sudo openconnect --protocol=fortinet \
+  192.168.116.152:443
+
+# Enter credentials when prompted:
+# Username: vpnuser1
+# Password: SecurePass2024!
+
+# Expected output:
+# POST https://192.168.116.152:443/remote/login
+# SSL negotiation with 192.168.116.152
+# VPN tunnel established
+# IP assigned from SSLVPN_TUNNEL_ADDR1 pool
+```
+
+---
+
+## Part 8 — Firewall Hardening
+
+Apply all hardening configurations:
+
+```bash
+# 1. Change admin port — reduces attack surface
+config system global
+    set admin-sport 8443
+    set admin-https-redirect enable
+end
+
+# 2. Restrict admin to trusted subnets only
+config system admin
+    edit 'admin'
+        set trusthost1 192.168.116.0 255.255.255.0
+        set trusthost2 10.10.10.0 255.255.255.0
+    next
+end
+
+# 3. Remote syslog — logs survive local deletion
+config log syslogd setting
+    set status enable
+    set server '192.168.116.148'
+    set port 514
+end
+
+# 4. Session timer hardening
+config system global
+    set tcp-halfclose-timer 10
+    set tcp-halfopen-timer 5
+    set udp-idle-timer 30
+end
+```
+
+Verify hardening applied:
+```bash
+show system admin admin | grep trusthost
+# set trusthost1 192.168.116.0 255.255.255.0
+# set trusthost2 10.10.10.0 255.255.255.0
+
+show log syslogd setting
+# set status enable
+# set server 192.168.116.148
+```
+
+---
+
+## Part 9 — All Hurdles Reference
+
+If you get stuck, find your issue in this table:
+
+| # | Symptom | Root Cause | Fix |
+|---|---|---|---|
+| 1 | OVF import fails in VMware | Downloaded AliCloud image | Re-download with VMware ESXi platform selected |
+| 2 | GUI shows licence required screen | FortiGate VM needs licence to run | Activate free evaluation at support.fortinet.com |
+| 3 | Ubuntu cannot ping FortiGate port2 | VMnet1 host adapter IP conflicts with FortiGate | Change VMnet1 subnet in Virtual Network Editor |
+| 4 | Policy commands fail with port1/port2 | Zone-assigned interfaces need zone names | Use WAN/LAN instead of port1/port2 in policies |
+| 5 | Policy creation fails | Missing service field | Add `set service 'ALL'` to every policy |
+| 6 | SSL VPN connection refused on 443 | GUI and SSL VPN on same port | Move GUI to 8443 with `set admin-sport 8443` |
+| 7 | SSL VPN daemon not starting | Evaluation licence restriction | Cannot resolve without paid licence |
+| 8 | IPS commands fail with parse error | FortiOS 7.6 requires utm-status enable first | Add `set utm-status enable` before IPS commands |
+| 9 | IPS not detecting Ubuntu traffic | VMware virtual switch bypassing FortiGate | Disable VMnet1 host adapter and DHCP |
+
+---
+
+## Verification Checklist
+
+Run through this before calling the lab complete:
+
+```
+□ FortiGate GUI accessible at https://IP:8443
+□ port1 has IP in 192.168.116.x range
+□ port2 has IP 10.10.10.1
+□ Ubuntu can ping 10.10.10.1
+□ Security zones WAN and LAN created
+□ All 3 firewall policies visible in GUI
+□ utm-status enable confirmed in policy 1
+□ IPS sensor corporate_sensor applied to policy 1
+□ IPS log shows at least one detection
+□ Packet sniffer confirms traffic through FortiGate
+□ Admin port changed to 8443
+□ Admin trusthost subnets configured
+□ Remote syslog sending to collector IP
+□ Session timers applied
+```
+
+---
+
+## Useful FortiGate CLI Reference
+
+```bash
+# Show all interfaces
+get system interface physical
+
+# Show routing table
+get router info routing-table all
+
+# Show all firewall policies
+show firewall policy
+
+# Real-time packet capture
+diagnose sniffer packet port2 '' 4
+
+# Check running processes
+diagnose sys top
+
+# Check listening ports
+diagnose sys tcpsock
+
+# View logs
+execute log filter category 0    # traffic
+execute log filter category 4    # IPS/UTM
+execute log display
+
+# Check licence status
+get system status
+
+# Restart a daemon
+diagnose test application ipsmonitor 99
+```
+
+---
+
+## Resources
+
+```
+FortiGate documentation:
+https://docs.fortinet.com/product/fortigate
+
+FortiOS 7.6 admin guide:
+https://docs.fortinet.com/document/fortigate/7.6.0
+
+FortiCare (licence and downloads):
+https://support.fortinet.com
+
+NIST 800-53 controls referenced in this lab:
+https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final
+```
+
+---
+
+## Author
+
+**Sime Delonney Njeba**
+CEH v13 — Grade A | M.Sc. Cybersecurity (In Progress)
+University of Bamenda
+
+[GitHub](https://github.com/Deloney-code) ·
+[LinkedIn](https://linkedin.com/in/sime-delonney-njeba-10b89a33a)
+
+---
+
+> This guide documents a lab performed in an isolated
+> VMware Workstation environment using a FortiGate
+> evaluation licence. All configurations are for
+> educational purposes only.
