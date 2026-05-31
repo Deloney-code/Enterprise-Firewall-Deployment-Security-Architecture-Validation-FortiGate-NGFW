@@ -9,8 +9,8 @@ An enterprise firewall provides zero protection if
 traffic bypasses it.
 
 Organizations spend significant budget on perimeter
-security — FortiGate licences alone cost thousands
-of dollars annually — yet misconfigured routing,
+security  FortiGate licences alone cost thousands
+of dollars annually yet misconfigured routing,
 virtual switch behaviour, or shadow network segments
 can render the entire investment worthless while
 generating no alerts and showing no visible signs
@@ -22,11 +22,11 @@ the internet without touching a single rule.
 
 This is not a theoretical risk. It happens in
 production environments with misconfigured hypervisor
-networks, dual-homed servers, legacy network segments
+networks, dual homed servers, legacy network segments
 added without firewall policy updates, and shadow IT
 devices with direct internet access.
 
-This engagement simulated exactly that scenario —
+This engagement simulated exactly that scenario 
 and discovered it.
 
 ---
