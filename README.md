@@ -1,5 +1,13 @@
-# Enterprise Firewall Deployment & Security Architecture Validation
-### FortiGate NGFW · Zone-Based Policies · IPS · Deep Packet Inspection · Syslog Integration
+# 🛡️ Enterprise Firewall Deployment & Security Architecture Validation
+
+### FortiGate NGFW — Zone Policies · IPS · Deep Packet Inspection
+
+![](https://img.shields.io/badge/Platform-FortiGate%20VM%20v7.6.6-EE3124?style=flat-square)
+![](https://img.shields.io/badge/IDS-Suricata-EF3B2D?style=flat-square)
+![](https://img.shields.io/badge/Firewall-UFW%20%7C%20iptables-orange?style=flat-square)
+![](https://img.shields.io/badge/PKI-OpenSSL-721817?style=flat-square)
+![](https://img.shields.io/badge/Discovery-Firewall%20Bypass-red?style=flat-square)
+![](https://img.shields.io/badge/Status-COMPLETE-brightgreen?style=flat-square)
 
 ---
 
